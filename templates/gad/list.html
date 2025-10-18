@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>수주관리 대시보드</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Malgun Gothic,sans-serif;margin:24px}
+    .kpis{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+    .card{border:1px solid #ddd;border-radius:12px;padding:14px;min-width:220px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{border-bottom:1px solid #eee;padding:8px;text-align:left}
+    th{background:#fafafa}
+    .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:#f1f5f9;display:inline-block}
+  </style>
+</head>
+<body>
+  <h1>수주관리 대시보드</h1>
+
+  <div class="kpis">
+    <div class="card"><b>총 파이프라인</b><div>{{ kpis.total_pipeline|default:0|floatformat:"0" }} 원</div></div>
+    <div class="card"><b>가중 파이프라인</b><div>{{ kpis.weighted_pipeline|default:0|floatformat:"0" }} 원</div></div>
+    <div class="card"><b>전체 건수</b><div>{{ kpis.count_all }} 건</div></div>
+    <div class="card"><b>단계별 건수</b><div>
+      {% for row in kpis.count_by_stage %}
+        <span class="tag">{{ row.stage }}: {{ row.c }}</span>
+      {% empty %}
+        없음
+      {% endfor %}
+    </div></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>프로젝트ID</th><th>프로젝트명</th><th>발주처</th><th>구분</th>
+        <th>단계</th><th>확률(%)</th><th>금액</th><th>가중매출</th>
+        <th>예상수주일</th><th>다음액션(기한)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in deals %}
+      <tr>
+        <td>{{ d.project_id }}</td>
+        <td>{{ d.name }}</td>
+        <td>{{ d.client }}</td>
+        <td>{{ d.biz_type }}</td>
+        <td>{{ d.stage }}</td>
+        <td>{{ d.prob_pct }}</td>
+        <td>{{ d.amount_vat_inc|floatformat:"0" }}</td>
+        <td>{{ d.weighted_amount|floatformat:"0" }}</td>
+        <td>{{ d.expected_award }}</td>
+        <td>{{ d.next_action }}{% if d.next_due %} ({{ d.next_due }}){% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10">데이터가 없습니다. 관리자에서 Deal을 추가하세요.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

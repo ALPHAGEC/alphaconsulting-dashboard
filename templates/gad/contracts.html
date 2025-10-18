@@ -1,0 +1,106 @@
+{% load humanize %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>수주관리대장</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Malgun Gothic,sans-serif;margin:24px}
+    h1{margin:0 0 8px}
+    .sub{color:#64748b;margin-bottom:18px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+    select,input,button{padding:6px 8px;border:1px solid #e5e7eb;border-radius:8px}
+    .btn{cursor:pointer}
+    .kpis{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 18px}
+    .card{border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;min-width:200px;background:#fff}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{border-bottom:1px solid #f1f5f9;padding:8px;text-align:left}
+    th{background:#f8fafc}
+    .right{text-align:right}
+    .muted{color:#94a3b8}
+    .link{color:#2563eb;text-decoration:none}
+    .link:hover{text-decoration:underline}
+  </style>
+</head>
+{% load humanize %}
+<body>
+  <h1>수주관리대장</h1>
+  <div class="sub">계약 단계만 표시 • 기준(by)과 연/월로 필터링</div>
+
+  <!-- 필터 툴바 -->
+  <form class="toolbar" method="get">
+    <label>기준</label>
+    <select name="by">
+      <option value="award" {% if by == "award" %}selected{% endif %}>계약일 기준</option>
+      <option value="start" {% if by == "start" %}selected{% endif %}>착수일 기준</option>
+      <option value="end"   {% if by == "end" %}selected{% endif %}>완료일 기준</option>
+    </select>
+
+    <label>연</label>
+    <input type="number" name="y" value="{{ y }}" placeholder="예: 2025" style="width:100px">
+
+    <label>월</label>
+    <input type="number" name="m" value="{{ m }}" placeholder="1~12" style="width:70px">
+
+    <button class="btn" type="submit">필터 적용</button>
+    <a class="link" href="/gad/">초기화</a>
+  </form>
+
+  <!-- 빠른 필터 예시 -->
+  <div class="toolbar" style="margin-top:-6px">
+    <span class="muted">빠른보기:</span>
+    <a class="link" href="/gad/?by=award&y=2025&m=1">2025년 1월 수주</a>
+    <a class="link" href="/gad/?by=award&y=2025&m=2">2025년 2월 수주</a>
+    <a class="link" href="/gad/?by=end&y=2024">2024년 완료</a>
+  </div>
+
+  <!-- KPI -->
+  <div class="kpis">
+    <div class="card"><b>건수</b><div>{{ kpis.count|default:0 }} 건</div></div>
+    <div class="right">{{ kpis.total_amount|default:0|intcomma }} 원</div></div>
+    <div class="card"><b>현재 필터</b><div class="muted">
+      기준: {% if by == "award" %}계약일{% elif by == "start" %}착수일{% else %}완료일{% endif %}
+      {% if y %} / {{ y }}년{% endif %}{% if m %} {{ m }}월{% endif %}
+    </div></div>
+  </div>
+
+  <!-- 표 -->
+  <table>
+    <thead>
+      <tr>
+        <th>계약명</th>
+        <th>계약일</th>
+        <th>착수일</th>
+        <th>완료일</th>
+        <th>발주처</th>
+        <th>구분</th>
+        <th class="right">금액(부가세포함)</th>
+        <th class="right">기성합계</th>
+        <th class="right">미수잔액</th>
+        <th>세금계산서 여부</th>
+        <th class="right">발행금액</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in deals %}
+      <tr>
+        <td>{{ d.name }}</td>
+        <td>{{ d.contract_date }}</td>
+        <td>{{ d.start_date }}</td>
+        <td>{{ d.end_date }}</td>
+        <td>{{ d.client }}</td>
+        <td>{{ d.biz_type }}</td>
+        <td class="right">{{ d.amount_vat_inc|intcomma }}</td>
+        <td class="right">{{ d.received_total|intcomma }}</td>
+        <td class="right">{{ d.outstanding|intcomma }}</td>
+        <td>{% if d.invoice_issued %}예{% else %}아니오{% endif %}</td>
+        <td class="right">{{ d.invoice_issued_amount|intcomma }}</td>
+
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">해당 조건에 해당하는 수주(계약) 데이터가 없습니다.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>
